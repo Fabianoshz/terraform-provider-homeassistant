@@ -93,20 +93,20 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 }
 
 type Device struct {
-	ID            string     `json:"id"`
-	Name          string     `json:"name"`
-	NameByUser    *string    `json:"name_by_user"`
-	Manufacturer  *string    `json:"manufacturer"`
-	Model         *string    `json:"model"`
-	AreaID        *string    `json:"area_id"`
-	ConfigEntries []string   `json:"config_entries"`
-	Connections   [][]string `json:"connections"`
-	Identifiers   [][]string `json:"identifiers"`
-	DisabledBy    *string    `json:"disabled_by"`
-	EntryType     *string    `json:"entry_type"`
-	HWVersion     *string    `json:"hw_version"`
-	SerialNumber  *string    `json:"serial_number"`
-	ViaDeviceID   *string    `json:"via_device_id"`
+	ID            string      `json:"id"`
+	Name          string      `json:"name"`
+	NameByUser    *string     `json:"name_by_user"`
+	Manufacturer  *string     `json:"manufacturer"`
+	Model         *string     `json:"model"`
+	AreaID        *string     `json:"area_id"`
+	ConfigEntries []string    `json:"config_entries"`
+	Connections   StringPairs `json:"connections"`
+	Identifiers   StringPairs `json:"identifiers"`
+	DisabledBy    *string     `json:"disabled_by"`
+	EntryType     *string     `json:"entry_type"`
+	HWVersion     *string     `json:"hw_version"`
+	SerialNumber  *string     `json:"serial_number"`
+	ViaDeviceID   *string     `json:"via_device_id"`
 }
 
 type wsResult struct {
@@ -1446,4 +1446,33 @@ func (c *Client) labelCommand(ctx context.Context, cmdType string, fields map[st
 		return nil, fmt.Errorf("label command failed")
 	}
 	return result.Result, nil
+}
+
+// StringPairs decodes device connections/identifiers. Home Assistant normally
+// sends [[string, string]], but some integrations (e.g. ha-bambulab) use a
+// number for an element, which broke every read. Non-strings become strings.
+type StringPairs [][]string
+
+func (sp *StringPairs) UnmarshalJSON(b []byte) error {
+	var raw [][]interface{}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	out := make([][]string, 0, len(raw))
+	for _, pair := range raw {
+		row := make([]string, 0, len(pair))
+		for _, v := range pair {
+			switch t := v.(type) {
+			case string:
+				row = append(row, t)
+			case nil:
+				row = append(row, "")
+			default:
+				row = append(row, fmt.Sprint(t))
+			}
+		}
+		out = append(out, row)
+	}
+	*sp = out
+	return nil
 }
