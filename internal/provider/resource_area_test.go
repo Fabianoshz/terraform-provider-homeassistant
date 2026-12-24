@@ -24,6 +24,12 @@ resource "homeassistant_area" "kitchen" {
 					resource.TestCheckResourceAttr("homeassistant_area.kitchen", "name", "Kitchen"),
 				),
 			},
+			{
+				ResourceName:      "homeassistant_area.kitchen",
+				ImportState:       true,
+				ImportStateId:     "kitchen",
+				ImportStateVerify: true,
+			},
 		},
 	})
 }

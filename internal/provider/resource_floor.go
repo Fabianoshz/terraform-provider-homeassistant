@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Fabianoshz/terraform-provider-homeassistant/internal/client"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -13,7 +14,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ resource.Resource = &FloorResource{}
+var (
+	_ resource.Resource                = &FloorResource{}
+	_ resource.ResourceWithImportState = &FloorResource{}
+)
 
 type FloorResource struct {
 	client *client.Client
@@ -174,4 +178,10 @@ func int64PtrToIntPtr(v types.Int64) *int {
 	}
 	i := int(v.ValueInt64())
 	return &i
+}
+
+// ImportState adopts an existing floor into Terraform state by its floor_id.
+func (r *FloorResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("floor_id"), req.ID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
 }

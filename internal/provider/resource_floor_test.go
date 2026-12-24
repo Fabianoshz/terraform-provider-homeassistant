@@ -24,6 +24,12 @@ resource "homeassistant_floor" "ground" {
 					resource.TestCheckResourceAttr("homeassistant_floor.ground", "name", "Ground Floor"),
 				),
 			},
+			{
+				ResourceName:      "homeassistant_floor.ground",
+				ImportState:       true,
+				ImportStateId:     "ground_floor",
+				ImportStateVerify: true,
+			},
 		},
 	})
 }

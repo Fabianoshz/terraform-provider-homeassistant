@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Fabianoshz/terraform-provider-homeassistant/internal/client"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -12,7 +13,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ resource.Resource = &AreaResource{}
+var (
+	_ resource.Resource                = &AreaResource{}
+	_ resource.ResourceWithImportState = &AreaResource{}
+)
 
 type AreaResource struct {
 	client *client.Client
@@ -157,4 +161,10 @@ func areaToModel(a *client.Area) AreaResourceModel {
 		Icon:    stringPtrValue(a.Icon),
 		FloorID: stringPtrValue(a.FloorID),
 	}
+}
+
+// ImportState adopts an existing area into Terraform state by its area_id.
+func (r *AreaResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("area_id"), req.ID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
 }
