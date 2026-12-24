@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Fabianoshz/terraform-provider-homeassistant/internal/client"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
@@ -13,7 +14,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ resource.Resource = &SceneResource{}
+var (
+	_ resource.Resource                = &SceneResource{}
+	_ resource.ResourceWithImportState = &SceneResource{}
+)
 
 type SceneResource struct {
 	client *client.Client
@@ -164,6 +168,12 @@ func (r *SceneResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	if err := r.client.DeleteScene(ctx, state.ID.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Failed to delete scene", err.Error())
 	}
+}
+
+// ImportState adopts an existing scene into Terraform state by its id. Read then
+// populates the rest of the attributes from Home Assistant.
+func (r *SceneResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
 func sceneToModel(s *client.Scene) SceneModel {

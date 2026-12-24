@@ -22,6 +22,7 @@ import (
 var (
 	_ resource.Resource                   = &EntityResource{}
 	_ resource.ResourceWithValidateConfig = &EntityResource{}
+	_ resource.ResourceWithImportState    = &EntityResource{}
 )
 
 type EntityResource struct {
@@ -342,6 +343,13 @@ func (r *EntityResource) Delete(ctx context.Context, req resource.DeleteRequest,
 			_ = r.client.SetEntityExposure(ctx, state.EntityID.ValueString(), current, false)
 		}
 	}
+}
+
+// ImportState adopts an existing entity into state by its entity_id (e.g.
+// "light.kitchen"). Read then populates device_id and the customizable fields
+// from the entity registry. Works for entities with or without a device.
+func (r *EntityResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("entity_id"), req, resp)
 }
 
 func (r *EntityResource) toUpdate(ctx context.Context, m EntityResourceModel, diags *diag.Diagnostics) client.EntityUpdate {

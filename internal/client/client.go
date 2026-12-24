@@ -166,6 +166,40 @@ type Automation struct {
 	Visible      *bool           `json:"-"`
 }
 
+// UnmarshalJSON reads an automation from Home Assistant, accepting both the
+// modern plural keys (triggers/conditions/actions, HA 2024.10+) and the legacy
+// singular keys (trigger/condition/action) that older automations are still
+// stored with. Without this, importing a legacy automation silently drops its
+// trigger/condition/action. Writes still marshal the plural form, which HA
+// accepts and normalizes.
+func (a *Automation) UnmarshalJSON(data []byte) error {
+	type automationAlias Automation
+	var base automationAlias
+	if err := json.Unmarshal(data, &base); err != nil {
+		return err
+	}
+	*a = Automation(base)
+
+	var legacy struct {
+		Trigger   json.RawMessage `json:"trigger"`
+		Condition json.RawMessage `json:"condition"`
+		Action    json.RawMessage `json:"action"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return err
+	}
+	if len(a.Trigger) == 0 {
+		a.Trigger = legacy.Trigger
+	}
+	if len(a.Condition) == 0 {
+		a.Condition = legacy.Condition
+	}
+	if len(a.Action) == 0 {
+		a.Action = legacy.Action
+	}
+	return nil
+}
+
 type UseBlueprint struct {
 	Path  string          `json:"path"`
 	Input json.RawMessage `json:"input,omitempty"`

@@ -17,6 +17,7 @@ import (
 var (
 	_ resource.Resource                   = &ScriptResource{}
 	_ resource.ResourceWithValidateConfig = &ScriptResource{}
+	_ resource.ResourceWithImportState    = &ScriptResource{}
 )
 
 type ScriptResource struct {
@@ -221,6 +222,13 @@ func (r *ScriptResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	if err := r.client.DeleteScript(ctx, state.ID.ValueString()); err != nil {
 		resp.Diagnostics.AddError("Failed to delete script", err.Error())
 	}
+}
+
+// ImportState adopts an existing script into Terraform state by its object id
+// (the part after "script.", e.g. "goodnight"). Read then populates the rest of
+// the attributes from Home Assistant.
+func (r *ScriptResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
 func scriptToModel(s *client.Script) ScriptModel {
